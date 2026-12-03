@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountType {
+  CARTEIRA
+  BANCO
+  CARTAO
+}
+
+enum CategoryType {
+  RECEITA
+  DESPESA
+}
+
+enum TransactionType {
+  RECEITA
+  DESPESA
+  TRANSF_SAIDA
+  TRANSF_ENTRADA
+}
+
+model User {
+  id           String        @id @default(uuid())
+  nome         String
+  email        String        @unique
+  senhaHash    String
+  criadoEm     DateTime      @default(now())
+  accounts     Account[]
+  categories   Category[]
+  transactions Transaction[]
+  budgets      Budget[]
+}
+
+model Account {
+  id           String        @id @default(uuid())
+  userId       String
+  nome         String
+  tipo         AccountType
+  criadoEm     DateTime      @default(now())
+  user         User          @relation(fields: [userId], references: [id])
+  transactions Transaction[]
+
+  @@unique([userId, nome])
+}
+
+model Category {
+  id           String        @id @default(uuid())
+  userId       String
+  nome         String
+  tipo         CategoryType
+  user         User          @relation(fields: [userId], references: [id])
+  transactions Transaction[]
+  budgets      Budget[]
+
+  @@unique([userId, nome, tipo])
+}
+
+model Transaction {
+  id            String          @id @default(uuid())
+  userId        String
+  accountId     String
+  categoryId    String?
+  tipo          TransactionType
+  valorCentavos Int
+  data          DateTime        @db.Date
+  descricao     String
+  transferId    String?
+  criadoEm      DateTime        @default(now())
+  user          User            @relation(fields: [userId], references: [id])
+  account       Account         @relation(fields: [accountId], references: [id])
+  category      Category?       @relation(fields: [categoryId], references: [id])
+}
+
+model Budget {
+  id             String   @id @default(uuid())
+  userId         String
+  categoryId     String
+  mes            String   // "YYYY-MM"
+  limiteCentavos Int
+  user           User     @relation(fields: [userId], references: [id])
+  category       Category @relation(fields: [categoryId], references: [id])
+
+  @@unique([userId, categoryId, mes])
+}
