@@ -1,0 +1,23 @@
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Dependências e arquivos gerados
+node_modules/
+dist/
+build/
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Arquivos do sistema
+.DS_Store
+Thumbs.db
+
+# Editores e IDEs
+.idea/
+.vscode/*
+!.vscode/extensions.json
