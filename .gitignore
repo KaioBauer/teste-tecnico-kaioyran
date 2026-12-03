@@ -3,8 +3,10 @@
 .env.*
 !.env.example
 
-# Dependências e arquivos gerados
+# Dependências
 node_modules/
+
+# Compilação e cobertura dos testes
 dist/
 build/
 coverage/
@@ -13,11 +15,11 @@ coverage/
 *.log
 npm-debug.log*
 
-# Arquivos do sistema
+# Sistema operacional
 .DS_Store
 Thumbs.db
 
-# Editores e IDEs
+# Editores
 .idea/
 .vscode/*
 !.vscode/extensions.json
