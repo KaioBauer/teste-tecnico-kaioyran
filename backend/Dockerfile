@@ -26,6 +26,8 @@ RUN apk add --no-cache openssl
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=8080
+# Desliga a checagem de atualização do Prisma (evita chamada de rede e poluição no log)
+ENV CHECKPOINT_DISABLE=1
 
 COPY --from=build --chown=node:node /app/package.json /app/package-lock.json ./
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
