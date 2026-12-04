@@ -7,6 +7,7 @@ const links = [
   { to: "/lancamentos", label: "Lançamentos" },
   { to: "/contas", label: "Contas" },
   { to: "/categorias", label: "Categorias" },
+  { to: "/orcamentos", label: "Orçamentos" },
   { to: "/importar", label: "Importar CSV" },
 ];
 
