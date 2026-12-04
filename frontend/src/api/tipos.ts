@@ -14,6 +14,7 @@ export type Lancamento = {
   data: string;
   descricao: string;
   transferId: string | null;
+  recurrenceId: string | null;
   conta: Ref;
   categoria: Ref | null;
 };
@@ -38,6 +39,19 @@ export type StatusOrcamento = {
 };
 
 export type Orcamento = { id: string; mes: string; limiteCentavos: number; categoria: Ref };
+
+export type Recorrencia = {
+  id: string;
+  descricao: string;
+  valorCentavos: number;
+  tipo: "RECEITA" | "DESPESA";
+  diaDoMes: number;
+  inicio: string;
+  fim: string | null;
+  ativo: boolean;
+  conta: Ref;
+  categoria: Ref;
+};
 
 export type ResultadoImportacao = {
   importadas: number;

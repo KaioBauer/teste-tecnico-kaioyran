@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import type { Categoria, Conta, Lancamento } from "../api/tipos";
 import { Erro } from "../components/Erro";
 import { SeletorMes } from "../components/SeletorMes";
+import { ListaRecorrencias } from "../components/ListaRecorrencias";
 import { useCadastros } from "../hooks/useCadastros";
 import { centavosParaTexto, formatarCentavos, reaisParaCentavos } from "../lib/dinheiro";
 import { formatarData, hoje, mesAtual } from "../lib/datas";
@@ -176,7 +177,10 @@ export function Lancamentos() {
             {lancamentos.map((l) => (
               <tr key={l.id}>
                 <td>{formatarData(l.data)}</td>
-                <td>{l.descricao}</td>
+                <td>
+                  {l.descricao}
+                  {l.recurrenceId && <span className="etiqueta etiqueta-recorrente">Recorrente</span>}
+                </td>
                 <td>{l.transferId ? <span className="etiqueta">Transferência</span> : l.categoria?.nome}</td>
                 <td>{l.conta.nome}</td>
                 <td className={`numero ${classeDoValor(l)}`}>{valorComSinal(l)}</td>
@@ -208,6 +212,8 @@ export function Lancamentos() {
           </tfoot>
         </table>
       )}
+
+      <ListaRecorrencias versao={versao} onAlterada={() => setVersao((v) => v + 1)} />
     </section>
   );
 }
@@ -252,6 +258,7 @@ function FormLancamento({ contas, categorias, inicial, onSalvo, onCancelar }: Fo
   const [data, setData] = useState(inicial?.data ?? hoje());
   const [accountId, setAccountId] = useState(inicial?.conta.id ?? contas[0]?.id ?? "");
   const [categoryId, setCategoryId] = useState(inicial?.categoria?.id ?? "");
+  const [repetir, setRepetir] = useState(false);
   const [erro, setErro] = useState<unknown>(null);
   const [enviando, setEnviando] = useState(false);
 
@@ -266,13 +273,28 @@ function FormLancamento({ contas, categorias, inicial, onSalvo, onCancelar }: Fo
       return;
     }
 
+    const diaDoMes = Number(data.slice(8, 10));
+    if (repetir && diaDoMes > 28) {
+      setErro("Para repetir todo mês, escolha um dia entre 1 e 28");
+      return;
+    }
+
     setErro(null);
     setEnviando(true);
     const corpo = { tipo, descricao, valorCentavos, data, accountId, categoryId };
     try {
-      if (inicial) await api.put(`/transactions/${inicial.id}`, corpo);
-      else await api.post("/transactions", corpo);
-      onSalvo(inicial ? "Lançamento atualizado" : "Lançamento criado");
+      if (inicial) {
+        await api.put(`/transactions/${inicial.id}`, corpo);
+        onSalvo("Lançamento atualizado");
+      } else if (repetir) {
+        // A recorrência gera o lançamento deste mês e dos próximos ao consultar cada mês
+        const { data: _, ...semData } = corpo;
+        await api.post("/recurrences", { ...semData, diaDoMes, inicio: data.slice(0, 7) });
+        onSalvo(`Lançamento recorrente criado: todo dia ${diaDoMes}`);
+      } else {
+        await api.post("/transactions", corpo);
+        onSalvo("Lançamento criado");
+      }
     } catch (e) {
       setErro(e);
     } finally {
@@ -336,6 +358,12 @@ function FormLancamento({ contas, categorias, inicial, onSalvo, onCancelar }: Fo
             ))}
           </select>
         </label>
+        {!inicial && (
+          <label className="checkbox largo">
+            <input type="checkbox" checked={repetir} onChange={(e) => setRepetir(e.target.checked)} />
+            Repetir todo mês (no mesmo dia, a partir deste mês)
+          </label>
+        )}
         <div className="formulario-acoes">
           <button type="submit" className="btn btn-primario" disabled={enviando}>
             {enviando ? "Salvando..." : "Salvar"}
