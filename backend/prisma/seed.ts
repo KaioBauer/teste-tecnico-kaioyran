@@ -45,6 +45,12 @@ async function main() {
     for (const atraso of [0, 1]) {
       for (const [i, [numero, descricao, valorCentavos, conta, categoria]] of movimentos.entries()) {
         const id = uuid(100 + atraso * 20 + i);
+        // O aluguel é recorrente (#24): gerado pela recorrência abaixo, não como avulso.
+        // Remove o avulso criado por versões antigas do seed para não duplicar.
+        if (descricao === "Aluguel") {
+          await tx.transaction.deleteMany({ where: { id } });
+          continue;
+        }
         const data = dia(atraso, numero);
         const dados = { userId, descricao, valorCentavos, data, accountId: uuid(10 + conta),
           categoryId: uuid(20 + categoria), tipo: categorias[categoria][1] };
@@ -60,6 +66,14 @@ async function main() {
         descricao: entrada ? "Transferência da Nubank" : "Transferência para Carteira",
       } });
     }
+    // Aluguel recorrente todo dia 10, a partir do mês anterior. Os lançamentos de
+    // cada mês são gerados ao consultar /transactions?mes= ou /dashboard?mes=.
+    const aluguel = uuid(300);
+    await tx.recurrence.upsert({ where: { id: aluguel }, update: {}, create: {
+      id: aluguel, userId, accountId: uuid(11), categoryId: uuid(24), tipo: "DESPESA",
+      valorCentavos: 120000, descricao: "Aluguel", diaDoMes: 10,
+      inicio: dia(1, 1).toISOString().slice(0, 7),
+    } });
     const mes = dia(0, 1).toISOString().slice(0, 7);
     for (const [categoria, proporcao] of [[2, 0.9], [5, 1.2], [3, 0.4]]) {
       const gasto = movimentos.reduce((soma, m) => soma + (m[4] === categoria ? m[2] : 0), 0);
@@ -70,7 +84,7 @@ async function main() {
       } });
     }
   });
-  console.log("Seed concluído: 1 usuário, 3 contas, 7 categorias, 26 lançamentos e 3 orçamentos.");
+  console.log("Seed concluído: 1 usuário, 3 contas, 7 categorias, 24 lançamentos, 1 recorrência (aluguel) e 3 orçamentos.");
 }
 
 main().catch(erro => { console.error(erro); process.exitCode = 1; })
