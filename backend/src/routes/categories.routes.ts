@@ -65,12 +65,13 @@ categoriesRoutes.put("/categories/:id", async (req, res) => {
 categoriesRoutes.delete("/categories/:id", async (req, res) => {
   const { id } = await buscarCategoria(req.params.id, req.userId);
 
-  const [lancamentos, orcamentos] = await Promise.all([
+  const [lancamentos, orcamentos, recorrencias] = await Promise.all([
     prisma.transaction.count({ where: { categoryId: id } }),
     prisma.budget.count({ where: { categoryId: id } }),
+    prisma.recurrence.count({ where: { categoryId: id } }),
   ]);
-  if (lancamentos > 0 || orcamentos > 0) {
-    throw new AppError(409, "A categoria possui lançamentos ou orçamentos e não pode ser excluída");
+  if (lancamentos > 0 || orcamentos > 0 || recorrencias > 0) {
+    throw new AppError(409, "A categoria possui lançamentos, orçamentos ou recorrências e não pode ser excluída");
   }
 
   await prisma.category.delete({ where: { id } });

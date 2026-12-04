@@ -8,6 +8,7 @@ import { intervaloDoMes } from "../lib/datas";
 import { zCentavos, zId, zMes, zQueryMes } from "../lib/validacao";
 import { categoriaDoUsuario } from "../lib/referencias";
 import { situacaoOrcamento } from "../lib/orcamento";
+import { gerarRecorrenciasDoMes } from "../lib/recorrencias";
 
 export const budgetsRoutes = Router();
 budgetsRoutes.use("/budgets", autenticar);
@@ -55,6 +56,7 @@ async function buscarOrcamento(id: string, userId: string) {
 budgetsRoutes.get("/budgets/status", async (req, res) => {
   const { mes } = zQueryMes.parse(req.query);
   const { inicio, fim } = intervaloDoMes(mes);
+  await gerarRecorrenciasDoMes(req.userId, mes);
 
   const orcamentos = await prisma.budget.findMany({ where: { userId: req.userId, mes }, select: campos });
 

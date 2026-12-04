@@ -9,6 +9,7 @@ import { formatarData, intervaloDoMes } from "../lib/datas";
 import { zCentavos, zData, zId, zMes } from "../lib/validacao";
 import { categoriaDoUsuario, contaDoUsuario } from "../lib/referencias";
 import { lerCsvLancamentos } from "../lib/csv";
+import { gerarRecorrenciasDoMes } from "../lib/recorrencias";
 
 export const transactionsRoutes = Router();
 transactionsRoutes.use("/transactions", autenticar);
@@ -46,6 +47,7 @@ export function formatarLancamento(t: LancamentoComRelacoes) {
     data: formatarData(t.data),
     descricao: t.descricao,
     transferId: t.transferId,
+    recurrenceId: t.recurrenceId,
     conta: t.account,
     categoria: t.category,
   };
@@ -71,6 +73,7 @@ transactionsRoutes.get("/transactions", async (req, res) => {
 
   const where: Prisma.TransactionWhereInput = { userId: req.userId };
   if (filtro.mes) {
+    await gerarRecorrenciasDoMes(req.userId, filtro.mes);
     const { inicio, fim } = intervaloDoMes(filtro.mes);
     where.data = { gte: inicio, lt: fim };
   }
