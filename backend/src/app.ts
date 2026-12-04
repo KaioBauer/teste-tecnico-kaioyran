@@ -2,6 +2,8 @@ import express from "express";
 import { z } from "zod";
 import { healthRoutes } from "./routes/health.routes";
 import { authRoutes } from "./routes/auth.routes";
+import { accountsRoutes } from "./routes/accounts.routes";
+import { categoriesRoutes } from "./routes/categories.routes";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
 
 // Mensagens padrão do Zod em português
@@ -16,6 +18,9 @@ export function createApp() {
   app.use(healthRoutes);
   app.use(authRoutes);
 
+  // Rotas autenticadas (cada router aplica o middleware `autenticar`)
+  app.use(accountsRoutes);
+  app.use(categoriesRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
