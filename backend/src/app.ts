@@ -4,6 +4,10 @@ import { healthRoutes } from "./routes/health.routes";
 import { authRoutes } from "./routes/auth.routes";
 import { accountsRoutes } from "./routes/accounts.routes";
 import { categoriesRoutes } from "./routes/categories.routes";
+import { transactionsRoutes } from "./routes/transactions.routes";
+import { transfersRoutes } from "./routes/transfers.routes";
+import { budgetsRoutes } from "./routes/budgets.routes";
+import { dashboardRoutes } from "./routes/dashboard.routes";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
 
 // Mensagens padrão do Zod em português
@@ -21,6 +25,10 @@ export function createApp() {
   // Rotas autenticadas (cada router aplica o middleware `autenticar`)
   app.use(accountsRoutes);
   app.use(categoriesRoutes);
+  app.use(transactionsRoutes);
+  app.use(transfersRoutes);
+  app.use(budgetsRoutes);
+  app.use(dashboardRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

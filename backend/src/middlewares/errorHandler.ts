@@ -34,6 +34,16 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
 
+  // Upload (multer): arquivo grande demais, campo errado etc.
+  if (err?.name === "MulterError") {
+    const mensagem =
+      err.code === "LIMIT_FILE_SIZE"
+        ? "Arquivo muito grande (máximo 1 MB)"
+        : 'Envie um único arquivo no campo "arquivo"';
+    res.status(400).json({ erro: mensagem, detalhes: [] });
+    return;
+  }
+
   console.error(err);
   res.status(500).json({ erro: "Erro interno do servidor", detalhes: [] });
 };
