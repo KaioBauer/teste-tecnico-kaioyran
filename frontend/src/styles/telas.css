@@ -1,0 +1,335 @@
+/* Estilos compartilhados das telas de lançamentos, dashboard, orçamentos e importação */
+
+.tela {
+  max-width: 64rem;
+}
+
+.tela-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.tela-topo h1 {
+  margin: 0;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* Botões */
+.btn {
+  font: inherit;
+  padding: 8px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: #f8fafc;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.btn-primario {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+
+.btn-primario:hover {
+  background: #1d4ed8;
+}
+
+.btn-link {
+  font: inherit;
+  border: 0;
+  background: none;
+  color: #2563eb;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.btn-link.perigo {
+  color: #dc2626;
+}
+
+/* Seletor de mês */
+.seletor-mes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.seletor-mes button {
+  font: inherit;
+  font-size: 18px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.seletor-mes input {
+  font: inherit;
+  padding: 5px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+
+/* Painéis e formulários */
+.painel {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.painel h2 {
+  margin: 0 0 16px;
+  font-size: 16px;
+}
+
+.formulario {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.formulario label,
+.filtros label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: #334155;
+}
+
+.formulario input,
+.formulario select,
+.filtros select {
+  font: inherit;
+  padding: 7px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.formulario .largo {
+  grid-column: span 2;
+}
+
+.formulario-acoes {
+  display: flex;
+  gap: 8px;
+  grid-column: 1 / -1;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+/* Alertas */
+.alerta {
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin: 12px 0;
+}
+
+.alerta ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+
+.alerta-erro {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+.alerta-sucesso {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+}
+
+.alerta-aviso {
+  background: #fefce8;
+  border: 1px solid #fde68a;
+  color: #854d0e;
+}
+
+/* Tabelas */
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.tabela th,
+.tabela td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 14px;
+}
+
+.tabela th {
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 600;
+}
+
+.tabela tr:last-child td {
+  border-bottom: 0;
+}
+
+.tabela .numero {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tabela tfoot td {
+  background: #f8fafc;
+  font-weight: 600;
+}
+
+.valor-receita {
+  color: #16a34a;
+}
+
+.valor-despesa {
+  color: #dc2626;
+}
+
+.valor-transferencia {
+  color: #64748b;
+}
+
+.etiqueta {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.vazio {
+  color: #64748b;
+  padding: 24px 0;
+  text-align: center;
+}
+
+/* Dashboard */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.card-total {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 16px 20px;
+}
+
+.card-total span {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.card-total strong {
+  display: block;
+  font-size: 24px;
+  margin: 6px 0 4px;
+}
+
+.card-total small {
+  color: #64748b;
+}
+
+.orcamento {
+  margin-bottom: 14px;
+}
+
+.orcamento-topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.barra {
+  height: 10px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.barra > div {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.status-OK {
+  background: #16a34a;
+}
+
+.status-ALERTA_80 {
+  background: #eab308;
+}
+
+.status-ESTOURADO {
+  background: #dc2626;
+}
+
+.texto-status-ALERTA_80 {
+  color: #a16207;
+  font-weight: 600;
+}
+
+.texto-status-ESTOURADO {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .formulario .largo {
+    grid-column: auto;
+  }
+}
