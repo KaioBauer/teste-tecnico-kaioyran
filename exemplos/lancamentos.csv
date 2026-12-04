@@ -1,0 +1,14 @@
+data;descricao;valor;tipo;categoria;conta
+2026-12-01;Feira;45.20;DESPESA;Alimentação;Carteira
+2026-12-02;Recarga;60.00;DESPESA;Transporte;Nubank
+2026-12-03;Projeto de design;840.00;RECEITA;Freelance;Nubank
+2026-12-04;Consulta;150.00;DESPESA;Saúde;Cartão Visa
+2026-12-05;Pagamento;4500.00;RECEITA;Salário;Nubank
+2026-12-06;Cinema;36.90;DESPESA;Lazer;Cartão Visa
+2026-12-07;Padaria;18.75;DESPESA;Alimentação;Carteira
+2026-12-08;Condomínio;410.00;DESPESA;Moradia;Nubank
+2026-12-09;Ônibus;5.20;DESPESA;Transporte;Carteira
+2026-12-10;Mercado;177.40;DESPESA;Alimentação;Cartão Visa
+2026-12-11;Sem valor;;DESPESA;Saúde;Carteira
+31/02/2026;Data inválida;20.00;DESPESA;Lazer;Nubank
+2026-12-12;Conta desconhecida;25.00;DESPESA;Transporte;Banco Inexistente

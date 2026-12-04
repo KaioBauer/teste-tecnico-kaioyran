@@ -1,3 +1,5 @@
+import { Contas } from "./pages/Contas";
+import { Categorias } from "./pages/Categorias";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { EmConstrucao } from "./components/EmConstrucao";
@@ -12,8 +14,8 @@ export function App() {
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="lancamentos" element={<EmConstrucao titulo="Lançamentos" />} />
-          <Route path="contas" element={<EmConstrucao titulo="Contas" />} />
-          <Route path="categorias" element={<EmConstrucao titulo="Categorias" />} />
+          <Route path="contas" element={<Contas />} />
+          <Route path="categorias" element={<Categorias />} />
           <Route path="importar" element={<EmConstrucao titulo="Importar CSV" />} />
           <Route path="*" element={<EmConstrucao titulo="Página não encontrada" />} />
         </Route>
