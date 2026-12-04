@@ -15,7 +15,8 @@ export function Login() {
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
 
-  if (obterToken()) return <Navigate to="/" replace />;
+  // Já logado (ou acabou de logar e o componente re-renderizou): vai para o destino
+  if (obterToken()) return <Navigate to={destino} replace />;
 
   async function entrar(evento: FormEvent) {
     evento.preventDefault();
