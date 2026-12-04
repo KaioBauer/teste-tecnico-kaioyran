@@ -1,4 +1,5 @@
 import axios from "axios";
+import { encerrarSessao, obterToken } from "../auth/sessao";
 
 /**
  * Cliente HTTP da aplicação. Em produção o nginx repassa /api/* para o
@@ -9,19 +10,22 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("token");
+  const token = obterToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
 
+// Páginas públicas: um 401 nelas (ex.: senha errada) não deve redirecionar.
+const PAGINAS_PUBLICAS = ["/login", "/registro"];
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem("token");
-      if (window.location.pathname !== "/login") {
+      encerrarSessao();
+      if (!PAGINAS_PUBLICAS.includes(window.location.pathname)) {
         window.location.href = "/login";
       }
     }
@@ -29,13 +33,22 @@ api.interceptors.response.use(
   },
 );
 
+type ErroApi = { erro?: string; detalhes?: { campo?: string; mensagem?: string }[] };
+
 /** Extrai a mensagem do formato de erro da API ({ erro, detalhes }). */
 export function mensagemDeErro(error: unknown): string {
   if (axios.isAxiosError(error)) {
-    const erro = (error.response?.data as { erro?: string } | undefined)?.erro;
+    const erro = (error.response?.data as ErroApi | undefined)?.erro;
     if (erro) return erro;
     if (error.response) return `Erro ${error.response.status}`;
     return "Não foi possível conectar à API";
   }
   return "Erro inesperado";
+}
+
+/** Mensagens por campo de um erro 400 de validação (lista vazia se não houver). */
+export function detalhesDeErro(error: unknown): string[] {
+  if (!axios.isAxiosError(error)) return [];
+  const detalhes = (error.response?.data as ErroApi | undefined)?.detalhes ?? [];
+  return detalhes.map((d) => d.mensagem).filter((m): m is string => Boolean(m));
 }

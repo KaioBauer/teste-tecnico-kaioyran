@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { encerrarSessao, obterUsuario } from "../auth/sessao";
 import "./Layout.css";
 
 const links = [
@@ -10,6 +11,14 @@ const links = [
 ];
 
 export function Layout() {
+  const navigate = useNavigate();
+  const usuario = obterUsuario();
+
+  function sair() {
+    encerrarSessao();
+    navigate("/login", { replace: true });
+  }
+
   return (
     <div className="layout">
       <aside className="sidebar">
@@ -26,6 +35,10 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
+        <div className="sidebar-usuario">
+          {usuario && <span title={usuario.email}>{usuario.nome}</span>}
+          <button type="button" onClick={sair}>Sair</button>
+        </div>
       </aside>
       <main className="content">
         <Outlet />
