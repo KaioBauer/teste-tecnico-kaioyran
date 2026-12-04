@@ -99,12 +99,6 @@
   border-radius: 6px;
 }
 
-.seletor-mes-nome {
-  min-width: 9.5rem;
-  text-transform: capitalize;
-  color: #475569;
-}
-
 /* Painéis e formulários */
 .painel {
   background: #fff;

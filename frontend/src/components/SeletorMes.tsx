@@ -1,4 +1,4 @@
-import { nomeDoMes, somarMeses } from "../lib/datas";
+import { somarMeses } from "../lib/datas";
 
 type Props = { mes: string; onChange: (mes: string) => void };
 
@@ -17,7 +17,6 @@ export function SeletorMes({ mes, onChange }: Props) {
           onChange={(e) => e.target.value && onChange(e.target.value)}
         />
       </label>
-      <span className="seletor-mes-nome">{nomeDoMes(mes)}</span>
       <button type="button" aria-label="Próximo mês" onClick={() => onChange(somarMeses(mes, 1))}>
         ›
       </button>
