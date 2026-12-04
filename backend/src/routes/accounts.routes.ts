@@ -63,9 +63,12 @@ accountsRoutes.put("/accounts/:id", async (req, res) => {
 accountsRoutes.delete("/accounts/:id", async (req, res) => {
   const { id } = await buscarConta(req.params.id, req.userId);
 
-  const lancamentos = await prisma.transaction.count({ where: { accountId: id } });
-  if (lancamentos > 0) {
-    throw new AppError(409, "A conta possui lançamentos e não pode ser excluída");
+  const [lancamentos, recorrencias] = await Promise.all([
+    prisma.transaction.count({ where: { accountId: id } }),
+    prisma.recurrence.count({ where: { accountId: id } }),
+  ]);
+  if (lancamentos > 0 || recorrencias > 0) {
+    throw new AppError(409, "A conta possui lançamentos ou recorrências e não pode ser excluída");
   }
 
   await prisma.account.delete({ where: { id } });

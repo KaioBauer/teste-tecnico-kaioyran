@@ -8,6 +8,7 @@ import { transactionsRoutes } from "./routes/transactions.routes";
 import { transfersRoutes } from "./routes/transfers.routes";
 import { budgetsRoutes } from "./routes/budgets.routes";
 import { dashboardRoutes } from "./routes/dashboard.routes";
+import { recurrencesRoutes } from "./routes/recurrences.routes";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
 
 // Mensagens padrão do Zod em português
@@ -29,6 +30,7 @@ export function createApp() {
   app.use(transfersRoutes);
   app.use(budgetsRoutes);
   app.use(dashboardRoutes);
+  app.use(recurrencesRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

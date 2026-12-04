@@ -17,6 +17,7 @@ const { prismaMock } = vi.hoisted(() => ({
       groupBy: vi.fn(),
     },
     budget: { findMany: vi.fn() },
+    recurrence: { findMany: vi.fn() },
   },
 }));
 
@@ -38,6 +39,7 @@ const lancamentoValido = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  prismaMock.recurrence.findMany.mockResolvedValue([]);
   prismaMock.$transaction.mockImplementation((ops: Promise<unknown>[]) => Promise.all(ops));
   // create devolve o que recebeu, com as relações
   prismaMock.transaction.create.mockImplementation(async ({ data }) => ({

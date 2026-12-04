@@ -19,6 +19,7 @@ const { prismaMock } = vi.hoisted(() => ({
     },
     transaction: { count: vi.fn() },
     budget: { count: vi.fn() },
+    recurrence: { count: vi.fn() },
   },
 }));
 
@@ -32,6 +33,7 @@ const erroUnique = Object.assign(new Error("Unique constraint failed"), { code: 
 
 beforeEach(() => {
   vi.resetAllMocks();
+  prismaMock.recurrence.count.mockResolvedValue(0);
 });
 
 describe("/accounts", () => {

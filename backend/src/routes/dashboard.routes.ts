@@ -4,6 +4,7 @@ import { autenticar } from "../middlewares/autenticar";
 import { intervaloDoMes, mesAnterior } from "../lib/datas";
 import { zQueryMes } from "../lib/validacao";
 import { resumirMes, variacaoPercentual } from "../lib/resumo";
+import { gerarRecorrenciasDoMes } from "../lib/recorrencias";
 
 export const dashboardRoutes = Router();
 dashboardRoutes.use("/dashboard", autenticar);
@@ -16,6 +17,8 @@ dashboardRoutes.use("/dashboard", autenticar);
 dashboardRoutes.get("/dashboard", async (req, res) => {
   const { mes } = zQueryMes.parse(req.query);
   const anterior = mesAnterior(mes);
+  await gerarRecorrenciasDoMes(req.userId, anterior);
+  await gerarRecorrenciasDoMes(req.userId, mes);
 
   const { inicio, fim } = intervaloDoMes(mes);
   const inicioAnterior = intervaloDoMes(anterior).inicio;
