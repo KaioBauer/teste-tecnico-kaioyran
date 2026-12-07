@@ -53,7 +53,7 @@ export function Dashboard() {
         </div>
         <div className="pagina-acoes">
           <SeletorMes mes={mes} onChange={setMes} />
-          <button className="btn btn-primario" onClick={() => navigate("/lancamentos?novo=1")}>
+          <button className="btn btn-primario so-desktop" onClick={() => navigate("/lancamentos?novo=1")}>
             <Icone nome="mais" tamanho={16} />
             Novo lançamento
           </button>
@@ -110,7 +110,7 @@ function Totais({ dados }: { dados: DadosDashboard }) {
         : "Nenhuma receita neste mês";
 
   return (
-    <div className="grade-3">
+    <div className="grade-3 totais">
       <div className="painel cartao-total">
         <div className="cartao-total-topo">
           <span>Receitas</span>

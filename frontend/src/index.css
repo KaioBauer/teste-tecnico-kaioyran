@@ -881,3 +881,14 @@ select {
     max-width: none;
   }
 }
+
+@media (max-width: 760px) {
+  /* No celular o botão "+" da navegação inferior já cria lançamentos */
+  .so-desktop {
+    display: none;
+  }
+
+  .pagina-acoes {
+    width: 100%;
+  }
+}

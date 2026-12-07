@@ -221,3 +221,15 @@
     flex: 1;
   }
 }
+
+@media (max-width: 760px) {
+  .filtros .busca {
+    flex-basis: 100%;
+  }
+
+  .linha-texto small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

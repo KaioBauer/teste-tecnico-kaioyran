@@ -190,3 +190,33 @@
     align-self: center;
   }
 }
+
+/* ---------- Celular: saldo em destaque, receitas e despesas lado a lado ---------- */
+
+@media (max-width: 760px) {
+  .grade-3.totais {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .totais .cartao-saldo {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
+  .totais .cartao-total {
+    padding: 14px;
+  }
+
+  .totais .cartao-total > strong {
+    font-size: 18px;
+  }
+
+  .totais .cartao-saldo > strong {
+    font-size: 26px;
+  }
+
+  .totais .pilula {
+    font-size: 11px;
+  }
+}

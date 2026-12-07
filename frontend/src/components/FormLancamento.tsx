@@ -147,7 +147,10 @@ export function FormLancamento({ contas, categorias, inicial, onSalvo, onFechar 
 
         <CampoValor
           valor={valor}
-          onChange={setValor}
+          onChange={(v) => {
+            setValor(v);
+            setErros((e) => ({ ...e, valor: undefined }));
+          }}
           erro={erros.valor}
           cor={tipo === "DESPESA" ? "despesa" : "receita"}
         />
@@ -158,7 +161,10 @@ export function FormLancamento({ contas, categorias, inicial, onSalvo, onFechar 
             maxLength={200}
             placeholder={tipo === "DESPESA" ? "Ex.: Feira, Uber, Aluguel" : "Ex.: Salário, Freelance"}
             value={descricao}
-            onChange={(e) => setDescricao(e.target.value)}
+            onChange={(e) => {
+              setDescricao(e.target.value);
+              setErros((atual) => ({ ...atual, descricao: undefined }));
+            }}
           />
           {erros.descricao && <span className="campo-erro">{erros.descricao}</span>}
         </label>
@@ -166,7 +172,14 @@ export function FormLancamento({ contas, categorias, inicial, onSalvo, onFechar 
         <div className="linha-campos">
           <label className={`campo${erros.data ? " invalido" : ""}`}>
             Data
-            <input type="date" value={data} onChange={(e) => setData(e.target.value)} />
+            <input
+              type="date"
+              value={data}
+              onChange={(e) => {
+                setData(e.target.value);
+                setErros((atual) => ({ ...atual, data: undefined }));
+              }}
+            />
           </label>
           <label className="campo">
             Conta
@@ -183,7 +196,11 @@ export function FormLancamento({ contas, categorias, inicial, onSalvo, onFechar 
 
         <label className={`campo${erros.categoria ? " invalido" : ""}`}>
           Categoria
-          <select value={categoriaValida ? categoryId : ""} onChange={(e) => setCategoryId(e.target.value)}>
+          <select value={categoriaValida ? categoryId : ""} onChange={(e) => {
+              setCategoryId(e.target.value);
+              setErros((atual) => ({ ...atual, categoria: undefined }));
+            }}
+          >
             <option value="" disabled>
               Selecione uma categoria
             </option>
