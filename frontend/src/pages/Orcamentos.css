@@ -1,0 +1,57 @@
+.resumo-orcamento {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 18px;
+}
+
+.resumo-orcamento > span {
+  color: var(--texto-3);
+  font-size: 12px;
+}
+
+.resumo-orcamento > strong {
+  font-size: 20px;
+}
+
+.status-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.cartao-orcamento {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cartao-orcamento-topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cartao-orcamento-topo > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.cartao-orcamento-valores {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.cartao-orcamento-valores .numero {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.cartao-orcamento > small {
+  font-size: 12px;
+}
