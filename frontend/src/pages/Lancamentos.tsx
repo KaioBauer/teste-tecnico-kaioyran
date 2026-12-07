@@ -1,30 +1,50 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
-import type { Categoria, Conta, Lancamento } from "../api/tipos";
+import type { Lancamento, Recorrencia } from "../api/tipos";
 import { Erro } from "../components/Erro";
-import { SeletorMes } from "../components/SeletorMes";
+import { FormLancamento, FormTransferencia } from "../components/FormLancamento";
+import { Icone } from "../components/Icone";
+import { LinhaLancamento } from "../components/LinhaLancamento";
 import { ListaRecorrencias } from "../components/ListaRecorrencias";
+import { Confirmacao } from "../components/Modal";
+import { SeletorMes } from "../components/SeletorMes";
+import { useToast } from "../components/Toast";
 import { useCadastros } from "../hooks/useCadastros";
-import { centavosParaTexto, formatarCentavos, reaisParaCentavos } from "../lib/dinheiro";
-import { formatarData, hoje, mesAtual } from "../lib/datas";
-import "../styles/telas.css";
+import { formatarCentavos } from "../lib/dinheiro";
+import { hoje, mesAtual, nomeDoMes } from "../lib/datas";
+import { agruparTransferencias, somar, type ItemLista } from "../lib/lancamentos";
+import "./Lancamentos.css";
 
-type Formulario = { tipo: "lancamento"; editando: Lancamento | null } | { tipo: "transferencia" } | null;
+type Janela =
+  | { tipo: "lancamento"; editando: Lancamento | null }
+  | { tipo: "transferencia" }
+  | { tipo: "excluir"; item: ItemLista }
+  | null;
+
+/** Para buscar sem diferenciar maiúsculas nem acentos. */
+const normalizar = (texto: string) =>
+  texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 export function Lancamentos() {
-  const { contas, categorias, erro: erroCadastros } = useCadastros();
+  const { contas, categorias, erro: erroCadastros, carregado } = useCadastros();
+  const [parametros, setParametros] = useSearchParams();
+  const { toast, mostrar } = useToast();
 
+  const [aba, setAba] = useState<"lancamentos" | "recorrentes">("lancamentos");
   const [mes, setMes] = useState(mesAtual());
+  const [busca, setBusca] = useState("");
   const [filtroConta, setFiltroConta] = useState("");
   const [filtroCategoria, setFiltroCategoria] = useState("");
 
   const [lancamentos, setLancamentos] = useState<Lancamento[]>([]);
+  const [recorrencias, setRecorrencias] = useState<Recorrencia[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<unknown>(null);
-  const [sucesso, setSucesso] = useState("");
-  const [formulario, setFormulario] = useState<Formulario>(null);
-  const [versao, setVersao] = useState(0); // incrementar = recarregar a lista
+  const [janela, setJanela] = useState<Janela>(null);
+  const [versao, setVersao] = useState(0); // incrementar = recarregar as listas
+
+  const semCadastros = carregado && (contas.length === 0 || categorias.length === 0);
 
   useEffect(() => {
     const controle = new AbortController();
@@ -48,432 +68,275 @@ export function Lancamentos() {
   }, [mes, filtroConta, filtroCategoria, versao]);
 
   useEffect(() => {
-    if (!sucesso) return;
-    const timer = window.setTimeout(() => setSucesso(""), 3000);
-    return () => window.clearTimeout(timer);
-  }, [sucesso]);
+    const controle = new AbortController();
+    api
+      .get<Recorrencia[]>("/recurrences", { signal: controle.signal })
+      .then(({ data }) => setRecorrencias(data))
+      .catch((e) => {
+        if (!controle.signal.aborted) setErro(e);
+      });
+    return () => controle.abort();
+  }, [versao]);
+
+  // "+ Novo lançamento" do dashboard / do celular chega aqui com ?novo=1
+  useEffect(() => {
+    if (parametros.get("novo") !== "1" || !carregado) return;
+    if (!semCadastros) setJanela({ tipo: "lancamento", editando: null });
+    setParametros({}, { replace: true });
+  }, [parametros, carregado, semCadastros, setParametros]);
 
   function aoSalvar(mensagem: string) {
-    setFormulario(null);
-    setSucesso(mensagem);
+    setJanela(null);
+    mostrar(mensagem);
     setVersao((v) => v + 1);
   }
 
-  async function excluir(l: Lancamento) {
-    const transferencia = Boolean(l.transferId);
-    const pergunta = transferencia
-      ? "Excluir esta transferência? As duas pernas (saída e entrada) serão removidas."
-      : `Excluir "${l.descricao}"?`;
-    if (!window.confirm(pergunta)) return;
-
-    setErro(null);
-    try {
-      await api.delete(transferencia ? `/transfers/${l.transferId}` : `/transactions/${l.id}`);
-      aoSalvar(transferencia ? "Transferência excluída" : "Lançamento excluído");
-    } catch (e) {
-      setErro(e);
-    }
+  async function excluir(item: ItemLista) {
+    if (item.tipo === "transferencia") await api.delete(`/transfers/${item.transferId}`);
+    else await api.delete(`/transactions/${item.id}`);
+    aoSalvar(item.tipo === "transferencia" ? "Transferência excluída" : "Lançamento excluído");
   }
 
+  const itens = useMemo(() => {
+    const termo = normalizar(busca.trim());
+    const todos = agruparTransferencias(lancamentos);
+    if (!termo) return todos;
+    return todos.filter((item) => {
+      const texto =
+        item.tipo === "transferencia"
+          ? `${item.descricao} ${item.origem ?? ""} ${item.destino ?? ""}`
+          : `${item.lancamento.descricao} ${item.lancamento.categoria?.nome ?? ""}`;
+      return normalizar(texto).includes(termo);
+    });
+  }, [lancamentos, busca]);
+
+  const grupos = useMemo(() => agruparPorDia(itens), [itens]);
   const receitas = somar(lancamentos, "RECEITA");
   const despesas = somar(lancamentos, "DESPESA");
-  const semCadastros = contas.length === 0 || categorias.length === 0;
+  const mesNome = nomeDoMes(mes).split(" ")[0];
 
   return (
-    <section className="tela">
-      <div className="tela-topo">
-        <h1>Lançamentos</h1>
-        <div className="acoes">
-          <button
-            className="btn btn-primario"
-            onClick={() => setFormulario({ tipo: "lancamento", editando: null })}
-            disabled={semCadastros}
-          >
-            Novo lançamento
-          </button>
+    <div className="pagina">
+      <header className="pagina-topo">
+        <div>
+          <h1>Lançamentos</h1>
+          <p>Tudo o que entrou e saiu em {mesNome}.</p>
+        </div>
+        <div className="pagina-acoes">
           <button
             className="btn"
-            onClick={() => setFormulario({ tipo: "transferencia" })}
+            onClick={() => setJanela({ tipo: "transferencia" })}
             disabled={contas.length < 2}
+            title={contas.length < 2 ? "Cadastre pelo menos duas contas" : undefined}
           >
+            <Icone nome="lancamentos" tamanho={16} />
             Nova transferência
           </button>
+          <button
+            className="btn btn-primario"
+            onClick={() => setJanela({ tipo: "lancamento", editando: null })}
+            disabled={!carregado || semCadastros}
+          >
+            <Icone nome="mais" tamanho={16} />
+            Novo lançamento
+          </button>
         </div>
+      </header>
+
+      <div className="abas" role="tablist">
+        <button
+          role="tab"
+          aria-selected={aba === "lancamentos"}
+          className={aba === "lancamentos" ? "ativa" : ""}
+          onClick={() => setAba("lancamentos")}
+        >
+          Lançamentos
+        </button>
+        <button
+          role="tab"
+          aria-selected={aba === "recorrentes"}
+          className={aba === "recorrentes" ? "ativa" : ""}
+          onClick={() => setAba("recorrentes")}
+        >
+          Recorrentes <span className="badge">{recorrencias.length}</span>
+        </button>
       </div>
 
       <Erro erro={erroCadastros} />
       {semCadastros && !erroCadastros && (
         <div className="alerta alerta-aviso">
-          Para lançar, cadastre antes pelo menos uma <Link to="/contas">conta</Link> e uma{" "}
-          <Link to="/categorias">categoria</Link>.
+          <Icone nome="alerta" tamanho={16} />
+          <span>
+            Para lançar, cadastre antes pelo menos uma <Link to="/contas">conta</Link> e uma{" "}
+            <Link to="/categorias">categoria</Link>.
+          </span>
         </div>
       )}
 
-      {formulario?.tipo === "lancamento" && (
+      {aba === "recorrentes" ? (
+        <ListaRecorrencias
+          lista={recorrencias}
+          onAlterada={(mensagem) => {
+            mostrar(mensagem);
+            setVersao((v) => v + 1);
+          }}
+        />
+      ) : (
+        <>
+          <div className="painel resumo">
+            <div>
+              <span>Receitas</span>
+              <strong className="numero valor-receita">{formatarCentavos(receitas)}</strong>
+            </div>
+            <div>
+              <span>Despesas</span>
+              <strong className="numero valor-despesa">{formatarCentavos(despesas)}</strong>
+            </div>
+            <div>
+              <span>Saldo</span>
+              <strong className="numero">{formatarCentavos(receitas - despesas)}</strong>
+            </div>
+          </div>
+
+          <div className="filtros">
+            <SeletorMes mes={mes} onChange={setMes} />
+            <label className="busca">
+              <Icone nome="busca" tamanho={16} />
+              <input
+                type="search"
+                placeholder="Buscar por descrição"
+                aria-label="Buscar por descrição"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+              />
+            </label>
+            <label className="filtro">
+              Conta
+              <select value={filtroConta} onChange={(e) => setFiltroConta(e.target.value)}>
+                <option value="">Todas</option>
+                {contas.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nome}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="filtro">
+              Categoria
+              <select value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)}>
+                <option value="">Todas</option>
+                {categorias.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nome} ({c.tipo === "RECEITA" ? "receita" : "despesa"})
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <Erro erro={erro} />
+
+          <section className="painel lista-dias">
+            {carregando ? (
+              <p className="vazio">Carregando...</p>
+            ) : grupos.length === 0 ? (
+              <p className="vazio">
+                {busca ? `Nada encontrado para "${busca}".` : `Nenhum lançamento em ${nomeDoMes(mes)}.`}
+              </p>
+            ) : (
+              grupos.map(([data, doDia]) => (
+                <div key={data}>
+                  <div className="dia">{rotuloDoDia(data)}</div>
+                  {doDia.map((item) => (
+                    <LinhaLancamento
+                      key={item.id}
+                      item={item}
+                      acoes={
+                        <>
+                          {item.tipo === "lancamento" && (
+                            <button
+                              className="btn-icone"
+                              aria-label={`Editar ${item.lancamento.descricao}`}
+                              title="Editar"
+                              onClick={() => setJanela({ tipo: "lancamento", editando: item.lancamento })}
+                            >
+                              <Icone nome="editar" tamanho={16} />
+                            </button>
+                          )}
+                          <button
+                            className="btn-icone perigo"
+                            aria-label={`Excluir ${item.tipo === "lancamento" ? item.lancamento.descricao : "transferência"}`}
+                            title="Excluir"
+                            onClick={() => setJanela({ tipo: "excluir", item })}
+                          >
+                            <Icone nome="lixeira" tamanho={16} />
+                          </button>
+                        </>
+                      }
+                    />
+                  ))}
+                </div>
+              ))
+            )}
+          </section>
+        </>
+      )}
+
+      {janela?.tipo === "lancamento" && (
         <FormLancamento
-          key={formulario.editando?.id ?? "novo"}
           contas={contas}
           categorias={categorias}
-          inicial={formulario.editando}
+          inicial={janela.editando}
           onSalvo={aoSalvar}
-          onCancelar={() => setFormulario(null)}
+          onFechar={() => setJanela(null)}
         />
       )}
-      {formulario?.tipo === "transferencia" && (
-        <FormTransferencia contas={contas} onSalvo={aoSalvar} onCancelar={() => setFormulario(null)} />
+      {janela?.tipo === "transferencia" && (
+        <FormTransferencia contas={contas} onSalvo={aoSalvar} onFechar={() => setJanela(null)} />
       )}
-
-      {sucesso && (
-        <div className="alerta alerta-sucesso" role="status">
-          {sucesso}
-        </div>
+      {janela?.tipo === "excluir" && (
+        <Confirmacao
+          titulo={
+            janela.item.tipo === "transferencia"
+              ? "Excluir esta transferência?"
+              : `Excluir “${janela.item.lancamento.descricao}”?`
+          }
+          mensagem={
+            janela.item.tipo === "transferencia"
+              ? "A saída e a entrada serão removidas das duas contas. Essa ação não pode ser desfeita."
+              : undefined
+          }
+          onConfirmar={() => excluir(janela.item)}
+          onFechar={() => setJanela(null)}
+        />
       )}
-
-      <div className="filtros">
-        <SeletorMes mes={mes} onChange={setMes} />
-        <label>
-          Conta
-          <select value={filtroConta} onChange={(e) => setFiltroConta(e.target.value)}>
-            <option value="">Todas</option>
-            {contas.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nome}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Categoria
-          <select value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)}>
-            <option value="">Todas</option>
-            {categorias.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nome} ({c.tipo === "RECEITA" ? "receita" : "despesa"})
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
-      <Erro erro={erro} />
-
-      {carregando ? (
-        <p className="vazio">Carregando...</p>
-      ) : lancamentos.length === 0 ? (
-        <p className="vazio">Nenhum lançamento encontrado neste mês.</p>
-      ) : (
-        <table className="tabela">
-          <thead>
-            <tr>
-              <th>Data</th>
-              <th>Descrição</th>
-              <th>Categoria</th>
-              <th>Conta</th>
-              <th className="numero">Valor</th>
-              <th>Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            {lancamentos.map((l) => (
-              <tr key={l.id}>
-                <td>{formatarData(l.data)}</td>
-                <td>
-                  {l.descricao}
-                  {l.recurrenceId && <span className="etiqueta etiqueta-recorrente">Recorrente</span>}
-                </td>
-                <td>{l.transferId ? <span className="etiqueta">Transferência</span> : l.categoria?.nome}</td>
-                <td>{l.conta.nome}</td>
-                <td className={`numero ${classeDoValor(l)}`}>{valorComSinal(l)}</td>
-                <td>
-                  {!l.transferId && (
-                    <button
-                      className="btn-link"
-                      onClick={() => setFormulario({ tipo: "lancamento", editando: l })}
-                    >
-                      Editar
-                    </button>
-                  )}
-                  <button className="btn-link perigo" onClick={() => excluir(l)}>
-                    Excluir
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td colSpan={4}>
-                Receitas <span className="valor-receita">{formatarCentavos(receitas)}</span> · Despesas{" "}
-                <span className="valor-despesa">{formatarCentavos(despesas)}</span>
-              </td>
-              <td className="numero">{formatarCentavos(receitas - despesas)}</td>
-              <td />
-            </tr>
-          </tfoot>
-        </table>
-      )}
-
-      <ListaRecorrencias versao={versao} onAlterada={() => setVersao((v) => v + 1)} />
-    </section>
+      {toast}
+    </div>
   );
 }
 
-function somar(lancamentos: Lancamento[], tipo: "RECEITA" | "DESPESA") {
-  return lancamentos.filter((l) => l.tipo === tipo).reduce((total, l) => total + l.valorCentavos, 0);
-}
-
-function classeDoValor(l: Lancamento) {
-  if (l.tipo === "RECEITA") return "valor-receita";
-  if (l.tipo === "DESPESA") return "valor-despesa";
-  return "valor-transferencia";
-}
-
-function valorComSinal(l: Lancamento) {
-  const sinal = l.tipo === "RECEITA" || l.tipo === "TRANSF_ENTRADA" ? "+ " : "− ";
-  return sinal + formatarCentavos(l.valorCentavos);
-}
-
-/** Lê o campo de valor; devolve centavos ou uma mensagem de erro. */
-function lerValor(texto: string): number | string {
-  const centavos = reaisParaCentavos(texto);
-  if (centavos === null) return "Valor inválido. Use o formato 12,50";
-  if (centavos <= 0) return "O valor deve ser maior que zero";
-  return centavos;
-}
-
-// ---------- Formulário de lançamento (criar/editar) ----------
-
-type FormLancamentoProps = {
-  contas: Conta[];
-  categorias: Categoria[];
-  inicial: Lancamento | null;
-  onSalvo: (mensagem: string) => void;
-  onCancelar: () => void;
-};
-
-function FormLancamento({ contas, categorias, inicial, onSalvo, onCancelar }: FormLancamentoProps) {
-  const [tipo, setTipo] = useState<"RECEITA" | "DESPESA">(inicial?.tipo === "RECEITA" ? "RECEITA" : "DESPESA");
-  const [descricao, setDescricao] = useState(inicial?.descricao ?? "");
-  const [valor, setValor] = useState(inicial ? centavosParaTexto(inicial.valorCentavos) : "");
-  const [data, setData] = useState(inicial?.data ?? hoje());
-  const [accountId, setAccountId] = useState(inicial?.conta.id ?? contas[0]?.id ?? "");
-  const [categoryId, setCategoryId] = useState(inicial?.categoria?.id ?? "");
-  const [repetir, setRepetir] = useState(false);
-  const [erro, setErro] = useState<unknown>(null);
-  const [enviando, setEnviando] = useState(false);
-
-  const categoriasDoTipo = categorias.filter((c) => c.tipo === tipo);
-  const categoriaValida = categoriasDoTipo.some((c) => c.id === categoryId);
-
-  async function salvar(evento: FormEvent) {
-    evento.preventDefault();
-    const valorCentavos = lerValor(valor);
-    if (typeof valorCentavos === "string") {
-      setErro(valorCentavos);
-      return;
-    }
-
-    const diaDoMes = Number(data.slice(8, 10));
-    if (repetir && diaDoMes > 28) {
-      setErro("Para repetir todo mês, escolha um dia entre 1 e 28");
-      return;
-    }
-
-    setErro(null);
-    setEnviando(true);
-    const corpo = { tipo, descricao, valorCentavos, data, accountId, categoryId };
-    try {
-      if (inicial) {
-        await api.put(`/transactions/${inicial.id}`, corpo);
-        onSalvo("Lançamento atualizado");
-      } else if (repetir) {
-        // A recorrência gera o lançamento deste mês e dos próximos ao consultar cada mês
-        const { data: _, ...semData } = corpo;
-        await api.post("/recurrences", { ...semData, diaDoMes, inicio: data.slice(0, 7) });
-        onSalvo(`Lançamento recorrente criado: todo dia ${diaDoMes}`);
-      } else {
-        await api.post("/transactions", corpo);
-        onSalvo("Lançamento criado");
-      }
-    } catch (e) {
-      setErro(e);
-    } finally {
-      setEnviando(false);
-    }
+/** Agrupa os itens (já ordenados do mais novo) por data. */
+function agruparPorDia(itens: ItemLista[]): [string, ItemLista[]][] {
+  const grupos = new Map<string, ItemLista[]>();
+  for (const item of itens) {
+    const lista = grupos.get(item.data) ?? [];
+    lista.push(item);
+    grupos.set(item.data, lista);
   }
-
-  return (
-    <form className="painel" onSubmit={salvar}>
-      <h2>{inicial ? "Editar lançamento" : "Novo lançamento"}</h2>
-      <div className="formulario">
-        <label>
-          Tipo
-          <select value={tipo} onChange={(e) => setTipo(e.target.value as "RECEITA" | "DESPESA")}>
-            <option value="DESPESA">Despesa</option>
-            <option value="RECEITA">Receita</option>
-          </select>
-        </label>
-        <label className="largo">
-          Descrição
-          <input required maxLength={200} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
-        </label>
-        <label>
-          Valor (R$)
-          <input
-            required
-            inputMode="decimal"
-            placeholder="0,00"
-            value={valor}
-            onChange={(e) => setValor(e.target.value)}
-          />
-        </label>
-        <label>
-          Data
-          <input type="date" required value={data} onChange={(e) => setData(e.target.value)} />
-        </label>
-        <label>
-          Conta
-          <select required value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-            {contas.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nome}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Categoria
-          <select
-            required
-            value={categoriaValida ? categoryId : ""}
-            onChange={(e) => setCategoryId(e.target.value)}
-          >
-            <option value="" disabled>
-              Selecione
-            </option>
-            {categoriasDoTipo.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nome}
-              </option>
-            ))}
-          </select>
-        </label>
-        {!inicial && (
-          <label className="checkbox largo">
-            <input type="checkbox" checked={repetir} onChange={(e) => setRepetir(e.target.checked)} />
-            Repetir todo mês (no mesmo dia, a partir deste mês)
-          </label>
-        )}
-        <div className="formulario-acoes">
-          <button type="submit" className="btn btn-primario" disabled={enviando}>
-            {enviando ? "Salvando..." : "Salvar"}
-          </button>
-          <button type="button" className="btn" onClick={onCancelar}>
-            Cancelar
-          </button>
-        </div>
-      </div>
-      <Erro erro={erro} />
-    </form>
-  );
+  return [...grupos];
 }
 
-// ---------- Formulário de transferência ----------
+/** "2026-12-24" → "Hoje", "Ontem" ou "Quinta, 24 de dezembro" */
+function rotuloDoDia(data: string): string {
+  const [ano, mes, dia] = data.split("-").map(Number);
+  const d = new Date(ano, mes - 1, dia);
+  const ontem = new Date();
+  ontem.setDate(ontem.getDate() - 1);
 
-type FormTransferenciaProps = {
-  contas: Conta[];
-  onSalvo: (mensagem: string) => void;
-  onCancelar: () => void;
-};
+  if (data === hoje()) return "Hoje";
+  if (d.toDateString() === ontem.toDateString()) return "Ontem";
 
-function FormTransferencia({ contas, onSalvo, onCancelar }: FormTransferenciaProps) {
-  const [contaOrigemId, setOrigem] = useState(contas[0]?.id ?? "");
-  const [contaDestinoId, setDestino] = useState(contas[1]?.id ?? "");
-  const [valor, setValor] = useState("");
-  const [data, setData] = useState(hoje());
-  const [descricao, setDescricao] = useState("");
-  const [erro, setErro] = useState<unknown>(null);
-  const [enviando, setEnviando] = useState(false);
-
-  async function salvar(evento: FormEvent) {
-    evento.preventDefault();
-    const valorCentavos = lerValor(valor);
-    if (typeof valorCentavos === "string") {
-      setErro(valorCentavos);
-      return;
-    }
-
-    setErro(null);
-    setEnviando(true);
-    try {
-      await api.post("/transfers", {
-        contaOrigemId,
-        contaDestinoId,
-        valorCentavos,
-        data,
-        descricao: descricao.trim() || undefined,
-      });
-      onSalvo("Transferência registrada");
-    } catch (e) {
-      setErro(e);
-    } finally {
-      setEnviando(false);
-    }
-  }
-
-  return (
-    <form className="painel" onSubmit={salvar}>
-      <h2>Nova transferência</h2>
-      <div className="formulario">
-        <label>
-          De (origem)
-          <select value={contaOrigemId} onChange={(e) => setOrigem(e.target.value)}>
-            {contas.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nome}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Para (destino)
-          <select value={contaDestinoId} onChange={(e) => setDestino(e.target.value)}>
-            {contas.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nome}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Valor (R$)
-          <input
-            required
-            inputMode="decimal"
-            placeholder="0,00"
-            value={valor}
-            onChange={(e) => setValor(e.target.value)}
-          />
-        </label>
-        <label>
-          Data
-          <input type="date" required value={data} onChange={(e) => setData(e.target.value)} />
-        </label>
-        <label className="largo">
-          Descrição (opcional)
-          <input maxLength={200} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
-        </label>
-        <div className="formulario-acoes">
-          <button type="submit" className="btn btn-primario" disabled={enviando}>
-            {enviando ? "Salvando..." : "Transferir"}
-          </button>
-          <button type="button" className="btn" onClick={onCancelar}>
-            Cancelar
-          </button>
-        </div>
-      </div>
-      <p className="muted">Transferências não contam como receita nem despesa.</p>
-      <Erro erro={erro} />
-    </form>
-  );
+  const semana = d.toLocaleDateString("pt-BR", { weekday: "long" }).replace("-feira", "");
+  const resto = d.toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
+  return `${semana.charAt(0).toUpperCase()}${semana.slice(1)}, ${resto}`;
 }
