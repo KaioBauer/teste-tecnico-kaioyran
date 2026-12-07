@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
-import { api, detalhesDeErro, mensagemDeErro } from "../api/client";
+import { Navigate, useNavigate } from "react-router-dom";
+import { api } from "../api/client";
 import { obterToken, salvarSessao, type Usuario } from "../auth/sessao";
+import { Erro } from "../components/Erro";
+import { TelaAuth, validarEmail } from "../components/TelaAuth";
 
 type RespostaAuth = { token: string; usuario: Usuario };
 
@@ -12,60 +14,70 @@ export function Registro() {
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
-  const [erro, setErro] = useState("");
-  const [detalhes, setDetalhes] = useState<string[]>([]);
+  const [erros, setErros] = useState<{ nome?: string; email?: string; senha?: string }>({});
+  const [erro, setErro] = useState<unknown>(null);
   const [enviando, setEnviando] = useState(false);
 
   if (obterToken()) return <Navigate to="/" replace />;
 
   async function cadastrar(evento: FormEvent) {
     evento.preventDefault();
-    setErro("");
-    setDetalhes([]);
+    const novos = {
+      nome: nome.trim() ? "" : "Informe o seu nome.",
+      email: validarEmail(email),
+      senha: senha.length >= 6 ? "" : "A senha precisa ter pelo menos 6 caracteres.",
+    };
+    setErros(novos);
+    if (novos.nome || novos.email || novos.senha) return;
+
+    setErro(null);
     setEnviando(true);
     try {
       const { data } = await api.post<RespostaAuth>("/auth/register", { nome, email, senha });
       salvarSessao(data.token, data.usuario);
       navigate("/", { replace: true });
     } catch (e) {
-      setErro(mensagemDeErro(e));
-      setDetalhes(detalhesDeErro(e));
+      setErro(e);
     } finally {
       setEnviando(false);
     }
   }
 
   return (
-    <div className="login-page">
-      <form className="card auth-form" onSubmit={cadastrar}>
-        <h1>Criar conta</h1>
-        <label>
+    <TelaAuth aba="criar" titulo="Crie sua conta" subtitulo="Leva menos de um minuto.">
+      <form className="form-coluna" onSubmit={cadastrar} noValidate>
+        <label className={`campo${erros.nome ? " invalido" : ""}`}>
           Nome
-          <input autoComplete="name" required value={nome} onChange={(e) => setNome(e.target.value)} />
+          <input autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} />
+          {erros.nome && <span className="campo-erro">{erros.nome}</span>}
         </label>
-        <label>
+        <label className={`campo${erros.email ? " invalido" : ""}`}>
           E-mail
-          <input type="email" autoComplete="email" required value={email}
-            onChange={(e) => setEmail(e.target.value)} />
+          <input
+            type="email"
+            autoComplete="email"
+            placeholder="nome@dominio.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          {erros.email && <span className="campo-erro">{erros.email}</span>}
         </label>
-        <label>
+        <label className={`campo${erros.senha ? " invalido" : ""}`}>
           Senha
-          <input type="password" autoComplete="new-password" required minLength={6} value={senha}
-            onChange={(e) => setSenha(e.target.value)} />
+          <input
+            type="password"
+            autoComplete="new-password"
+            placeholder="Mínimo de 6 caracteres"
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
+          />
+          {erros.senha && <span className="campo-erro">{erros.senha}</span>}
         </label>
-        {erro && (
-          <div className="erro" role="alert">
-            <p>{erro}</p>
-            {detalhes.length > 0 && (
-              <ul>{detalhes.map((d) => <li key={d}>{d}</li>)}</ul>
-            )}
-          </div>
-        )}
-        <button type="submit" disabled={enviando}>{enviando ? "Criando..." : "Criar conta"}</button>
-        <p className="muted">
-          Já tem conta? <Link to="/login">Entrar</Link>
-        </p>
+        <Erro erro={erro} />
+        <button type="submit" className="btn btn-primario btn-bloco" disabled={enviando}>
+          {enviando ? "Criando..." : "Criar conta"}
+        </button>
       </form>
-    </div>
+    </TelaAuth>
   );
 }
