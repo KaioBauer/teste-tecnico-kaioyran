@@ -1,28 +1,73 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type DragEvent, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import type { ResultadoImportacao } from "../api/tipos";
 import { Erro } from "../components/Erro";
-import "../styles/telas.css";
+import { Icone } from "../components/Icone";
+import "./Importar.css";
 
-const EXEMPLO = `data;descricao;valor;tipo;categoria;conta
-2026-12-01;Feira;45.20;DESPESA;Alimentação;Carteira
-2026-12-05;Pagamento;4500.00;RECEITA;Salário;Nubank`;
+const CABECALHO = ["data", "descricao", "valor", "tipo", "categoria", "conta"];
+const EXEMPLOS = [
+  ["2026-12-24", "Feira", "52,00", "DESPESA", "Alimentação", "Carteira"],
+  ["2026-12-05", "Salário do mês", "4500,00", "RECEITA", "Salário", "Nubank"],
+];
+const LIMITE_BYTES = 1024 * 1024;
+
+function tamanho(bytes: number) {
+  return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} KB`;
+}
+
+/** Baixa um CSV de exemplo já no formato aceito pela API. */
+function baixarModelo() {
+  const texto = [CABECALHO, ...EXEMPLOS].map((linha) => linha.join(";")).join("\n");
+  const url = URL.createObjectURL(new Blob(["﻿" + texto], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "modelo-lancamentos.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
 export function Importar() {
+  const entrada = useRef<HTMLInputElement>(null);
   const [arquivo, setArquivo] = useState<File | null>(null);
+  const [arrastando, setArrastando] = useState(false);
   const [resultado, setResultado] = useState<ResultadoImportacao | null>(null);
   const [erro, setErro] = useState<unknown>(null);
   const [enviando, setEnviando] = useState(false);
 
-  async function enviar(evento: FormEvent<HTMLFormElement>) {
+  function escolher(f: File | null | undefined) {
+    setResultado(null);
+    setErro(null);
+    if (!f) return;
+    if (!/\.csv$/i.test(f.name)) {
+      setErro("Escolha um arquivo .csv");
+      return;
+    }
+    if (f.size > LIMITE_BYTES) {
+      setErro("O arquivo passa de 1 MB");
+      return;
+    }
+    setArquivo(f);
+  }
+
+  function soltar(e: DragEvent) {
+    e.preventDefault();
+    setArrastando(false);
+    escolher(e.dataTransfer.files?.[0]);
+  }
+
+  function remover() {
+    setArquivo(null);
+    if (entrada.current) entrada.current.value = "";
+  }
+
+  async function enviar(evento: FormEvent) {
     evento.preventDefault();
-    const form = evento.currentTarget; // depois do await o React já zerou o currentTarget
     if (!arquivo) {
       setErro("Escolha um arquivo .csv");
       return;
     }
-
     const formulario = new FormData();
     formulario.append("arquivo", arquivo);
 
@@ -32,8 +77,7 @@ export function Importar() {
     try {
       const { data } = await api.post<ResultadoImportacao>("/transactions/import", formulario);
       setResultado(data);
-      form.reset();
-      setArquivo(null);
+      remover();
     } catch (e) {
       setErro(e);
     } finally {
@@ -42,80 +86,143 @@ export function Importar() {
   }
 
   return (
-    <section className="tela">
-      <div className="tela-topo">
-        <h1>Importar CSV</h1>
-      </div>
+    <div className="pagina">
+      <header className="pagina-topo">
+        <div>
+          <h1>Importar CSV</h1>
+          <p>Traga vários lançamentos de uma vez a partir de uma planilha.</p>
+        </div>
+      </header>
 
-      <form className="painel" onSubmit={enviar}>
-        <h2>Arquivo de lançamentos</h2>
-        <div className="formulario">
-          <label className="largo">
-            Arquivo .csv (até 1 MB)
-            <input
-              type="file"
-              accept=".csv,text/csv"
-              onChange={(e) => {
-                setArquivo(e.target.files?.[0] ?? null);
-                setResultado(null);
+      <div className="importar">
+        <div className="importar-coluna">
+          <form className="painel form-coluna" onSubmit={enviar}>
+            <div
+              className={`area-soltar${arrastando ? " arrastando" : ""}`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setArrastando(true);
               }}
-            />
-          </label>
-          <div className="formulario-acoes">
-            <button type="submit" className="btn btn-primario" disabled={enviando || !arquivo}>
-              {enviando ? "Importando..." : "Importar"}
-            </button>
-          </div>
+              onDragLeave={() => setArrastando(false)}
+              onDrop={soltar}
+            >
+              <span className="area-icone">
+                <Icone nome="upload" tamanho={20} />
+              </span>
+              <strong>Arraste o arquivo .csv aqui</strong>
+              <span className="muted">
+                ou{" "}
+                <button type="button" className="link-botao" onClick={() => entrada.current?.click()}>
+                  escolha no computador
+                </button>{" "}
+                · até 1 MB
+              </span>
+              <input
+                ref={entrada}
+                type="file"
+                accept=".csv,text/csv"
+                className="sr-only"
+                aria-label="Arquivo .csv"
+                onChange={(e) => escolher(e.target.files?.[0])}
+              />
+            </div>
+
+            {arquivo && (
+              <div className="arquivo-escolhido">
+                <span className="arquivo-icone">
+                  <Icone nome="arquivo" />
+                </span>
+                <div>
+                  <strong>{arquivo.name}</strong>
+                  <small>{tamanho(arquivo.size)} · pronto para importar</small>
+                </div>
+                <button type="button" className="btn-icone" aria-label="Remover arquivo" onClick={remover}>
+                  <Icone nome="fechar" tamanho={16} />
+                </button>
+              </div>
+            )}
+
+            <Erro erro={erro} />
+
+            <div>
+              <button type="submit" className="btn btn-primario" disabled={enviando || !arquivo}>
+                {enviando ? "Importando..." : "Importar lançamentos"}
+              </button>
+            </div>
+          </form>
+
+          {resultado && (
+            <section className="painel" aria-live="polite">
+              <div className="painel-topo">
+                <h2>Resultado da importação</h2>
+                {resultado.importadas > 0 && <Link to="/lancamentos">Ver lançamentos</Link>}
+              </div>
+              <div className="resultado-numeros">
+                <div className="resultado-ok">
+                  <strong>{resultado.importadas}</strong>
+                  <span>{resultado.importadas === 1 ? "lançamento importado" : "lançamentos importados"}</span>
+                </div>
+                <div className="resultado-erro">
+                  <strong>{resultado.rejeitadas.length}</strong>
+                  <span>{resultado.rejeitadas.length === 1 ? "linha rejeitada" : "linhas rejeitadas"}</span>
+                </div>
+              </div>
+              {resultado.rejeitadas.length > 0 && (
+                <ul className="rejeitadas">
+                  {resultado.rejeitadas.map((r) => (
+                    <li key={r.linha}>
+                      <span>Linha {r.linha}</span>
+                      {r.motivo}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
         </div>
 
-        <details>
-          <summary>Formato esperado</summary>
-          <p className="muted">
-            UTF-8, separado por ponto e vírgula, com este cabeçalho. Data em AAAA-MM-DD, valor com ponto ou
-            vírgula decimal, tipo RECEITA ou DESPESA, e categoria e conta já cadastradas (pelo nome).
-          </p>
-          <pre>{EXEMPLO}</pre>
-        </details>
-      </form>
-
-      <Erro erro={erro} />
-
-      {resultado && (
-        <>
-          <div className={`alerta ${resultado.importadas > 0 ? "alerta-sucesso" : "alerta-aviso"}`} role="status">
-            <strong>
-              {resultado.importadas} {resultado.importadas === 1 ? "lançamento importado" : "lançamentos importados"}
-            </strong>
-            {resultado.rejeitadas.length > 0 &&
-              ` · ${resultado.rejeitadas.length} ${resultado.rejeitadas.length === 1 ? "linha rejeitada" : "linhas rejeitadas"}`}
-            {resultado.importadas > 0 && (
-              <>
-                {" "}
-                · <Link to="/lancamentos">ver lançamentos</Link>
-              </>
-            )}
+        <aside className="painel formato">
+          <div className="painel-topo">
+            <h2>Formato esperado</h2>
+            <button type="button" className="btn" onClick={baixarModelo}>
+              <Icone nome="download" tamanho={16} />
+              Baixar modelo
+            </button>
           </div>
-
-          {resultado.rejeitadas.length > 0 && (
-            <table className="tabela">
+          <p className="muted">
+            Uma linha por lançamento, com cabeçalho e colunas separadas por ponto e vírgula. Contas e categorias
+            precisam já existir.
+          </p>
+          <div className="tabela-exemplo">
+            <table>
               <thead>
                 <tr>
-                  <th className="numero">Linha</th>
-                  <th>Motivo</th>
+                  {CABECALHO.map((c) => (
+                    <th key={c}>{c}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
-                {resultado.rejeitadas.map((r) => (
-                  <tr key={r.linha}>
-                    <td className="numero">{r.linha}</td>
-                    <td>{r.motivo}</td>
+                {EXEMPLOS.map((linha) => (
+                  <tr key={linha[1]}>
+                    {linha.map((v, i) => (
+                      <td key={i}>{v}</td>
+                    ))}
                   </tr>
                 ))}
               </tbody>
             </table>
-          )}
-        </>
-      )}
-    </section>
+          </div>
+          <ul className="regras">
+            <li>Datas em AAAA-MM-DD</li>
+            <li>Valor sem “R$”, com vírgula ou ponto decimal</li>
+            <li>
+              Tipo: <strong>RECEITA</strong> ou <strong>DESPESA</strong>
+            </li>
+            <li>Arquivo UTF-8 de até 1 MB</li>
+          </ul>
+        </aside>
+      </div>
+    </div>
   );
 }
