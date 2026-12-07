@@ -1,4 +1,5 @@
 import { detalhesDeErro, mensagemDeErro } from "../api/client";
+import { Icone } from "./Icone";
 
 /**
  * Mostra um erro: texto simples (validação feita no navegador) ou erro da API,
@@ -12,14 +13,17 @@ export function Erro({ erro }: { erro: unknown }) {
 
   return (
     <div className="alerta alerta-erro" role="alert">
-      <strong>{mensagem}</strong>
-      {detalhes.length > 0 && (
-        <ul>
-          {detalhes.map((d) => (
-            <li key={d}>{d}</li>
-          ))}
-        </ul>
-      )}
+      <Icone nome="alerta" tamanho={16} />
+      <div>
+        <strong>{mensagem}</strong>
+        {detalhes.length > 0 && (
+          <ul>
+            {detalhes.map((d) => (
+              <li key={d}>{d}</li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }

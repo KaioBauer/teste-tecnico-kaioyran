@@ -3,82 +3,207 @@
   min-height: 100vh;
 }
 
+/* ---------- Menu lateral ---------- */
+
 .sidebar {
-  width: 220px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  width: 232px;
   flex-shrink: 0;
-  background: #1e293b;
-  color: #e2e8f0;
-  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 14px;
+  background: #fbfbfc;
+  border-right: 1px solid var(--borda);
 }
 
-.sidebar-title {
-  font-size: 18px;
-  font-weight: 700;
-  margin-bottom: 24px;
-  padding: 0 8px;
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px;
+}
+
+.marca-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--roxo);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.marca strong {
+  display: block;
+  font-size: 14px;
+  line-height: 1.1;
+}
+
+.marca small {
+  color: var(--texto-3);
+  font-size: 12px;
 }
 
 .sidebar nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
+  flex: 1;
+}
+
+.nav-titulo {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texto-3);
+  padding: 0 10px 6px;
 }
 
 .nav-link {
-  color: #cbd5e1;
-  text-decoration: none;
-  padding: 10px 12px;
-  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  color: var(--texto-2);
+  font-weight: 500;
 }
 
 .nav-link:hover {
-  background: #334155;
-  color: #fff;
+  background: #f0f0f2;
+  color: var(--texto);
+  text-decoration: none;
 }
 
-.nav-link.active {
-  background: #2563eb;
-  color: #fff;
+.nav-link.ativo {
+  background: var(--roxo-claro);
+  color: var(--roxo);
+  font-weight: 600;
 }
 
-.content {
-  flex: 1;
-  padding: 32px;
-}
-
-.sidebar {
-  display: flex;
-  flex-direction: column;
-}
-
-.sidebar-usuario {
-  margin-top: auto;
-  padding: 16px 8px 0;
-  border-top: 1px solid #334155;
+.usuario {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 14px;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
 }
 
-.sidebar-usuario span {
+.usuario-avatar {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--roxo-claro);
+  color: var(--roxo);
+  font-weight: 700;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.usuario-dados {
+  flex: 1;
+  min-width: 0;
+}
+
+.usuario-dados strong {
+  display: block;
+  font-size: 13px;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.sidebar-usuario button {
-  font: inherit;
-  background: transparent;
-  color: #cbd5e1;
-  border: 1px solid #475569;
-  border-radius: 6px;
-  padding: 4px 10px;
-  cursor: pointer;
+.usuario-dados small {
+  color: var(--texto-3);
+  font-size: 12px;
 }
 
-.sidebar-usuario button:hover {
-  background: #334155;
-  color: #fff;
+.conteudo {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------- Navegação inferior (celular) ---------- */
+
+.nav-mobile,
+.sidebar-fundo {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .sidebar {
+    position: fixed;
+    left: 0;
+    z-index: 45;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease-out;
+    box-shadow: var(--sombra-flutuante);
+  }
+
+  .sidebar.aberta {
+    transform: none;
+  }
+
+  .sidebar-fundo {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 44;
+    background: rgba(24, 24, 27, 0.4);
+  }
+
+  .nav-mobile {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: end;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    padding: 6px 8px 10px;
+    background: var(--superficie);
+    border-top: 1px solid var(--borda);
+  }
+
+  .nav-mobile a,
+  .nav-mobile button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    border: none;
+    background: none;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--texto-3);
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .nav-mobile .ativo {
+    color: var(--roxo);
+  }
+
+  .nav-mobile .nav-mobile-novo {
+    justify-self: center;
+    width: 48px;
+    height: 48px;
+    margin-top: -22px;
+    border-radius: 14px;
+    background: var(--roxo);
+    color: #fff;
+    justify-content: center;
+    box-shadow: 0 8px 20px rgba(109, 74, 255, 0.35);
+  }
 }
