@@ -1,11 +1,16 @@
+import { Link } from "react-router-dom";
+
 type Props = { titulo: string };
 
-/** Placeholder para as páginas que ainda não foram implementadas. */
+/** Página para endereços que não existem. */
 export function EmConstrucao({ titulo }: Props) {
   return (
-    <section>
-      <h1>{titulo}</h1>
-      <p className="muted">Em construção.</p>
-    </section>
+    <div className="pagina">
+      <div className="painel vazio">
+        <h1 style={{ fontSize: 20, color: "var(--texto)" }}>{titulo}</h1>
+        <p style={{ margin: "6px 0 14px" }}>O endereço que você abriu não existe.</p>
+        <Link to="/">Voltar ao dashboard</Link>
+      </div>
+    </div>
   );
 }

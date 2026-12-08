@@ -1,0 +1,49 @@
+.lista-lancamentos {
+  display: flex;
+  flex-direction: column;
+}
+
+.linha-lancamento {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #f0f0f2;
+}
+
+.lista-lancamentos > .linha-lancamento:first-child {
+  border-top: none;
+}
+
+.linha-texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.linha-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.linha-texto small,
+.linha-valor small {
+  display: block;
+  color: var(--texto-3);
+  font-size: 12px;
+}
+
+.linha-valor {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.linha-acoes {
+  display: flex;
+  gap: 2px;
+  margin-left: 4px;
+}

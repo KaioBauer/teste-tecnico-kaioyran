@@ -1,8 +1,140 @@
-.cadastros { max-width: 56rem; }
-.cadastros fieldset { display: flex; align-items: end; flex-wrap: wrap; gap: 1rem; padding: 1rem; }
-.cadastros label { display: grid; gap: .3rem; }
-.cadastros input, .cadastros select, .cadastros button { font: inherit; padding: .45rem .65rem; }
-.cadastros table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
-.cadastros td, .cadastros th { text-align: left; padding: .65rem; border-bottom: 1px solid #ccc; }
-.cadastros [role="alert"] { color: #a51e25; }
-.cadastros [role="status"] { color: #176738; }
+/* ---------- Contas ---------- */
+
+.grade-contas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.cartao-conta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 140px;
+}
+
+.cartao-conta-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: auto;
+  padding-bottom: 14px;
+}
+
+.cartao-conta strong {
+  font-size: 15px;
+}
+
+.cartao-conta small {
+  color: var(--texto-3);
+  font-size: 12px;
+}
+
+.icone-conta {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icone-conta.amarelo {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.icone-conta.roxo {
+  background: var(--roxo-claro);
+  color: var(--roxo);
+}
+
+.icone-conta.azul {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.opcoes-tipo {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.opcoes-tipo button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 8px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto-2);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.opcoes-tipo button.ativo {
+  border-color: var(--roxo);
+  background: var(--roxo-claro);
+  color: var(--roxo);
+  font-weight: 600;
+}
+
+/* ---------- Categorias ---------- */
+
+.alinhar-topo {
+  align-items: start;
+}
+
+.grupo-categorias h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ponto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.ponto.verde {
+  background: var(--verde-forte);
+}
+
+.ponto.vermelho {
+  background: var(--vermelho);
+}
+
+.linha-categoria {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.linha-categoria > span:nth-child(2) {
+  flex: 1;
+  font-weight: 500;
+}
+
+.botao-adicionar-categoria {
+  margin-top: 10px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.botao-adicionar-categoria.verde {
+  background: var(--verde-claro);
+  color: var(--verde);
+}
+
+.botao-adicionar-categoria.vermelho {
+  background: var(--vermelho-claro);
+  color: var(--vermelho);
+}

@@ -6,6 +6,7 @@ import type { Categoria, Conta } from "../api/tipos";
 export function useCadastros() {
   const [contas, setContas] = useState<Conta[]>([]);
   const [categorias, setCategorias] = useState<Categoria[]>([]);
+  const [carregado, setCarregado] = useState(false);
   const [erro, setErro] = useState<unknown>(null);
 
   useEffect(() => {
@@ -17,6 +18,7 @@ export function useCadastros() {
       .then(([c, cat]) => {
         setContas(c.data);
         setCategorias(cat.data);
+        setCarregado(true);
       })
       .catch((e) => {
         if (!controle.signal.aborted) setErro(e);
@@ -24,5 +26,5 @@ export function useCadastros() {
     return () => controle.abort();
   }, []);
 
-  return { contas, categorias, erro };
+  return { contas, categorias, carregado, erro };
 }

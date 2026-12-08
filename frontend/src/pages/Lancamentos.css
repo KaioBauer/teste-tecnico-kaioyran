@@ -1,0 +1,235 @@
+/* ---------- Abas ---------- */
+
+.abas {
+  display: flex;
+  gap: 20px;
+  border-bottom: 1px solid var(--borda);
+  margin-top: -4px;
+}
+
+.abas button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 2px 10px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--texto-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.abas button.ativa {
+  color: var(--roxo);
+  border-bottom-color: var(--roxo);
+}
+
+/* ---------- Resumo ---------- */
+
+.resumo {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 0;
+}
+
+.resumo > div {
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+}
+
+.resumo > div + div {
+  border-left: 1px solid var(--borda);
+}
+
+.resumo span {
+  color: var(--texto-3);
+  font-size: 12px;
+}
+
+.resumo strong {
+  font-size: 18px;
+}
+
+/* ---------- Filtros ---------- */
+
+.filtros {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.busca {
+  flex: 1;
+  min-width: 200px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto-3);
+}
+
+.busca:focus-within {
+  border-color: var(--roxo);
+  box-shadow: 0 0 0 3px var(--roxo-claro);
+}
+
+.busca input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--texto);
+  min-width: 0;
+}
+
+.filtro {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 4px 0 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto-3);
+  font-size: 13px;
+}
+
+.filtro select {
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--texto);
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 180px;
+}
+
+/* ---------- Lista por dia ---------- */
+
+.lista-dias {
+  padding: 0;
+  overflow: hidden;
+}
+
+.lista-dias .dia {
+  padding: 7px 16px;
+  background: #f7f7f8;
+  border-top: 1px solid var(--borda);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto-2);
+}
+
+.lista-dias > div:first-child .dia {
+  border-top: none;
+}
+
+.lista-dias .linha-lancamento {
+  padding: 10px 16px;
+}
+
+.lista-dias .dia + .linha-lancamento {
+  border-top: none;
+}
+
+.linha-lancamento.inativa {
+  opacity: 0.55;
+}
+
+/* ---------- Caixa de valor (gaveta) ---------- */
+
+.caixa-valor {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  cursor: text;
+}
+
+.caixa-valor > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto-2);
+}
+
+.caixa-valor > div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.caixa-valor small {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.caixa-valor input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: none;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: inherit;
+}
+
+.caixa-valor.despesa {
+  background: var(--vermelho-claro);
+  color: var(--vermelho);
+}
+
+.caixa-valor.receita {
+  background: var(--verde-claro);
+  color: var(--verde);
+}
+
+.caixa-valor.neutro {
+  background: #f4f4f5;
+  color: var(--texto);
+}
+
+.caixa-valor.invalido {
+  border-color: var(--vermelho);
+}
+
+.caixa-valor:focus-within {
+  box-shadow: 0 0 0 3px var(--roxo-claro);
+}
+
+@media (max-width: 760px) {
+  .resumo strong {
+    font-size: 15px;
+  }
+
+  .resumo > div {
+    padding: 12px;
+  }
+
+  .filtro {
+    flex: 1;
+  }
+}
+
+@media (max-width: 760px) {
+  .filtros .busca {
+    flex-basis: 100%;
+  }
+
+  .linha-texto small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
