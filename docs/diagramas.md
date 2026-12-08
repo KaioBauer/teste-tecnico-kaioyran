@@ -25,9 +25,13 @@ erDiagram
     User ||--o{ Category : organiza
     User ||--o{ Transaction : registra
     User ||--o{ Budget : define
+    User ||--o{ Recurrence : agenda
     Account ||--o{ Transaction : movimenta
+    Account ||--o{ Recurrence : usa
     Category |o--o{ Transaction : classifica
     Category ||--o{ Budget : limita
+    Category ||--o{ Recurrence : classifica
+    Recurrence |o--o{ Transaction : gera
     User {
         String id PK
         String nome
@@ -58,6 +62,7 @@ erDiagram
         Date data
         String descricao
         String transferId "opcional"
+        String recurrenceId FK "opcional"
         DateTime criadoEm
     }
     Budget {
@@ -67,9 +72,23 @@ erDiagram
         String mes
         Int limiteCentavos
     }
+    Recurrence {
+        String id PK
+        String userId FK
+        String accountId FK
+        String categoryId FK
+        CategoryType tipo
+        Int valorCentavos
+        String descricao
+        Int diaDoMes
+        String inicio
+        String fim "opcional"
+        Boolean ativo
+    }
 ```
 
 - Valores em centavos inteiros preservam a precisão dos cálculos.
 - Uma transferência gera dois lançamentos com o mesmo `transferId`, uma saída e uma entrada, ambos sem categoria. Os totais de receitas e despesas consideram apenas os tipos `RECEITA` e `DESPESA`.
 - Cada usuário pode definir um orçamento por categoria e mês (`YYYY-MM`).
-- Contas, categorias, lançamentos e orçamentos identificam o proprietário por `userId`. A API deve filtrar as consultas pelo usuário autenticado.
+- Uma recorrência gera, sob demanda, um lançamento por mês no `diaDoMes` (1 a 28). O índice único `(recurrenceId, data)` impede que o mesmo mês seja gerado duas vezes.
+- Contas, categorias, lançamentos, orçamentos e recorrências identificam o proprietário por `userId`. A API filtra todas as consultas pelo usuário autenticado.
